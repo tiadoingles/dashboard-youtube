@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Analytics · Tia do Inglês</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #1a1a1a; font-size: 14px; }
+
+header { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-bar { width: 4px; height: 22px; background: #ea5167; border-radius: 2px; }
+h1 { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.last-update { font-size: 12px; color: #999; margin-left: 12px; }
+
+.btn-atualizar { background: #ea5167; color: #fff; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
+.btn-atualizar:hover { background: #d94059; }
+.btn-atualizar:disabled { background: #f0a0aa; cursor: default; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding: 24px; }
+.stat-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 18px 20px; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-value { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+.stat-value.accent { color: #ea5167; }
+.stat-delta { font-size: 12px; color: #888; margin-top: 4px; }
+
+.controls { padding: 0 24px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.search-wrap { flex: 1; min-width: 200px; position: relative; }
+.search-wrap::before { content: '🔍'; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 13px; pointer-events: none; }
+.search-input { width: 100%; padding: 9px 14px 9px 34px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
+.search-input:focus { border-color: #ea5167; box-shadow: 0 0 0 3px rgba(234,81,103,0.1); }
+select { padding: 9px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; outline: none; color: #1a1a1a; }
+select:focus { border-color: #ea5167; }
+
+.table-wrap { padding: 0 24px 24px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #e8e8e8; }
+thead { background: #fafafa; }
+th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid #f2f2f2; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fff8f8; }
+
+.thumb-wrap { position: relative; display: inline-block; }
+.thumb { width: 88px; height: 50px; object-fit: cover; border-radius: 6px; display: block; background: #eee; }
+.thumb-duration { position: absolute; bottom: 3px; right: 3px; background: rgba(0,0,0,0.75); color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; font-weight: 500; }
+.video-title { font-weight: 500; color: #1a1a1a; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; display: block; }
+.video-link { color: inherit; text-decoration: none; }
+.video-link:hover .video-title { color: #ea5167; text-decoration: underline; }
+.video-date { font-size: 12px; color: #999; margin-top: 2px; }
+
+.num { font-variant-numeric: tabular-nums; }
+.ctr-badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.ctr-high { background: #e8f9f0; color: #1e8a50; }
+.ctr-mid  { background: #fff4e5; color: #b06a00; }
+.ctr-low  { background: #fff0f1; color: #c0293e; }
+.ctr-none { color: #ccc; }
+
+.pagination { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 16px 24px 32px; flex-wrap: wrap; }
+.page-btn { padding: 6px 12px; border: 1px solid #ddd; background: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; color: #444; min-width: 36px; text-align: center; }
+.page-btn:hover:not(:disabled) { border-color: #ea5167; color: #ea5167; }
+.page-btn.active { background: #ea5167; color: #fff; border-color: #ea5167; }
+.page-btn:disabled { opacity: 0.35; cursor: default; }
+.page-info { font-size: 13px; color: #888; margin-left: 8px; }
+
+.notice { position: fixed; bottom: 0; left: 0; right: 0; background: #1a1a1a; color: #fff; text-align: center; padding: 12px; font-size: 13px; transform: translateY(100%); transition: transform 0.3s; z-index: 200; }
+.notice.show { transform: translateY(0); }
+.notice span { color: #ea5167; }
+
+.loading { text-align: center; padding: 80px 24px; color: #aaa; }
+.spinner { width: 36px; height: 36px; border: 3px solid #f0f0f0; border-top-color: #ea5167; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { color: #c0293e; font-weight: 500; }
+
+.empty { text-align: center; padding: 48px; color: #999; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-bar"></div>
+    <h1>YouTube Analytics · Tia do Inglês</h1>
+    <span class="last-update" id="lastUpdate"></span>
+  </div>
+  <button class="btn-atualizar" id="btnAtualizar" onclick="atualizar()">
+    ↻ Atualizar dados
+  </button>
+</header>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total de vídeos</div>
+    <div class="stat-value" id="statVideos">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total de views</div>
+    <div class="stat-value" id="statViews">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total de likes</div>
+    <div class="stat-value" id="statLikes">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total de comentários</div>
+    <div class="stat-value" id="statComments">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">CTR médio</div>
+    <div class="stat-value accent" id="statCTR">—</div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="searchInput" placeholder="Buscar por título..." oninput="filtrar()">
+  </div>
+  <select id="sortSelect" onchange="filtrar()">
+    <option value="views">↓ Mais visualizados</option>
+    <option value="likes">↓ Mais curtidos</option>
+    <option value="comment_count">↓ Mais comentados</option>
+    <option value="ctr">↓ Maior CTR</option>
+    <option value="published_at">↓ Mais recentes</option>
+    <option value="published_at_asc">↑ Mais antigos</option>
+  </select>
+</div>
+
+<div class="table-wrap">
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Carregando vídeos...
+  </div>
+  <table id="videoTable" style="display:none">
+    <thead>
+      <tr>
+        <th style="width:100px"></th>
+        <th>Título</th>
+        <th>Views</th>
+        <th>Likes</th>
+        <th>Comentários</th>
+        <th>CTR</th>
+        <th>Duração</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<div class="pagination" id="pagination"></div>
+<div class="notice" id="notice"></div>
+
+<script>
+const SUPABASE_URL = 'https://tpvbajviifscqkiedqpp.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwdmJhanZpaWZzY3FraWVkcXBwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1ODk4NTksImV4cCI6MjA5NzE2NTg1OX0.g8tAOrUNg8Q6SQkFTOIc8a-1at7gB7bUqZOttCuXPJY';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxYUpN6jbDTj5FtOB4PDHQ-3Bc9ssX3pB-BWLIjA-JgktWxOuDpjKsslOng5quXVI_3/exec';
+
+let allVideos = [];
+let filtered = [];
+let currentPage = 1;
+const PER_PAGE = 30;
+
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return n.toLocaleString('pt-BR');
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function ctrBadge(v) {
+  if (v === null || v === undefined) return '<span class="ctr-none">—</span>';
+  const pct = (v * 100).toFixed(1) + '%';
+  if (v >= 0.05) return `<span class="ctr-badge ctr-high">${pct}</span>`;
+  if (v >= 0.02) return `<span class="ctr-badge ctr-mid">${pct}</span>`;
+  return `<span class="ctr-badge ctr-low">${pct}</span>`;
+}
+
+async function carregarDados() {
+  try {
+    let videos = [];
+    let offset = 0;
+    const limit = 1000;
+    while (true) {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/youtube_videos?select=*&order=views.desc&limit=${limit}&offset=${offset}`,
+        { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` } }
+      );
+      if (!res.ok) throw new Error('Erro ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) break;
+      videos = videos.concat(data);
+      if (data.length < limit) break;
+      offset += limit;
+    }
+    allVideos = videos;
+    atualizarStats();
+    filtrar();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('videoTable').style.display = 'table';
+
+    const ultimo = allVideos.map(v => v.updated_at).sort().reverse()[0];
+    if (ultimo) {
+      document.getElementById('lastUpdate').textContent =
+        'Atualizado ' + new Date(ultimo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+  } catch(e) {
+    document.getElementById('loading').innerHTML = '<p class="err">Erro ao carregar dados.<br>Verifique sua conexão e recarregue a página.</p>';
+  }
+}
+
+function atualizarStats() {
+  const totalViews    = allVideos.reduce((s, v) => s + (Number(v.views) || 0), 0);
+  const totalLikes    = allVideos.reduce((s, v) => s + (Number(v.likes) || 0), 0);
+  const totalComments = allVideos.reduce((s, v) => s + (Number(v.comment_count) || 0), 0);
+  const comCTR = allVideos.filter(v => v.ctr !== null && v.ctr !== undefined);
+  const avgCTR = comCTR.length ? comCTR.reduce((s, v) => s + v.ctr, 0) / comCTR.length : null;
+
+  document.getElementById('statVideos').textContent   = allVideos.length.toLocaleString('pt-BR');
+  document.getElementById('statViews').textContent    = fmt(totalViews);
+  document.getElementById('statLikes').textContent    = fmt(totalLikes);
+  document.getElementById('statComments').textContent = fmt(totalComments);
+  document.getElementById('statCTR').textContent      = avgCTR !== null ? (avgCTR * 100).toFixed(1) + '%' : '—';
+}
+
+function filtrar() {
+  const q    = document.getElementById('searchInput').value.toLowerCase().trim();
+  const sort = document.getElementById('sortSelect').value;
+
+  filtered = allVideos.filter(v => !q || (v.title || '').toLowerCase().includes(q));
+
+  filtered.sort((a, b) => {
+    if (sort === 'published_at')     return new Date(b.published_at) - new Date(a.published_at);
+    if (sort === 'published_at_asc') return new Date(a.published_at) - new Date(b.published_at);
+    const av = a[sort] === null ? -Infinity : (Number(a[sort]) || 0);
+    const bv = b[sort] === null ? -Infinity : (Number(b[sort]) || 0);
+    return bv - av;
+  });
+
+  currentPage = 1;
+  renderizar();
+}
+
+function renderizar() {
+  const start = (currentPage - 1) * PER_PAGE;
+  const page  = filtered.slice(start, start + PER_PAGE);
+  const tbody = document.getElementById('tableBody');
+
+  if (!page.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty">Nenhum vídeo encontrado.</div></td></tr>';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = page.map(v => {
+    const title = (v.title || 'Sem título').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<tr>
+      <td>
+        <div class="thumb-wrap">
+          <a href="${v.link || '#'}" target="_blank" rel="noopener">
+            <img class="thumb" src="${v.thumbnail_url || ''}" alt="" loading="lazy"
+              onerror="this.style.background='#eee';this.removeAttribute('src')">
+          </a>
+          ${v.duration ? `<span class="thumb-duration">${v.duration}</span>` : ''}
+        </div>
+      </td>
+      <td>
+        <a href="${v.link || '#'}" target="_blank" rel="noopener" class="video-link">
+          <span class="video-title" title="${title}">${title}</span>
+          <span class="video-date">${fmtDate(v.published_at)}</span>
+        </a>
+      </td>
+      <td class="num">${fmt(v.views)}</td>
+      <td class="num">${fmt(v.likes)}</td>
+      <td class="num">${fmt(v.comment_count)}</td>
+      <td>${ctrBadge(v.ctr)}</td>
+      <td class="num" style="color:#888">${v.duration || '—'}</td>
+    </tr>`;
+  }).join('');
+
+  renderPaginacao();
+}
+
+function renderPaginacao() {
+  const total = Math.ceil(filtered.length / PER_PAGE);
+  const pag   = document.getElementById('pagination');
+  if (total <= 1) { pag.innerHTML = `<span class="page-info">${filtered.length} vídeos</span>`; return; }
+
+  const prev = `<button class="page-btn" onclick="irPara(${currentPage-1})" ${currentPage===1?'disabled':''}>←</button>`;
+  const next = `<button class="page-btn" onclick="irPara(${currentPage+1})" ${currentPage===total?'disabled':''}>→</button>`;
+  const info = `<span class="page-info">${filtered.length} vídeos · página ${currentPage} de ${total}</span>`;
+
+  const ini = Math.max(1, currentPage - 2);
+  const fim = Math.min(total, currentPage + 2);
+  let pages = '';
+  if (ini > 1)   pages += `<button class="page-btn" onclick="irPara(1)">1</button>${ini>2?'<span style="color:#ccc">…</span>':''}`;
+  for (let i = ini; i <= fim; i++) pages += `<button class="page-btn ${i===currentPage?'active':''}" onclick="irPara(${i})">${i}</button>`;
+  if (fim < total) pages += `${fim<total-1?'<span style="color:#ccc">…</span>':''}<button class="page-btn" onclick="irPara(${total})">${total}</button>`;
+
+  pag.innerHTML = prev + pages + next + info;
+}
+
+function irPara(p) {
+  const total = Math.ceil(filtered.length / PER_PAGE);
+  if (p < 1 || p > total) return;
+  currentPage = p;
+  renderizar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+let noticeTimer;
+function mostrarNotice(msg, dur) {
+  const el = document.getElementById('notice');
+  el.innerHTML = msg;
+  el.classList.add('show');
+  clearTimeout(noticeTimer);
+  if (dur) noticeTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+async function atualizar() {
+  const btn = document.getElementById('btnAtualizar');
+  btn.disabled = true;
+  btn.textContent = '⏳ Atualizando...';
+  mostrarNotice('Atualização em andamento — pode levar <span>1 a 2 minutos</span>. Recarregue a página quando terminar.');
+
+  try { await fetch(SCRIPT_URL, { mode: 'no-cors' }); } catch(e) {}
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = '↻ Atualizar dados';
+    mostrarNotice('✅ Atualização concluída! <a href="" style="color:#ea5167;text-decoration:underline">Recarregar página</a>', 0);
+  }, 110000);
+}
+
+carregarDados();
+</script>
+</body>
+</html>
